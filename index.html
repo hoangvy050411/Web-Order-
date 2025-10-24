@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Cơm Gà 99</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white shadow p-4 flex justify-between items-center">
+    <h1 class="text-2xl font-bold text-orange-700">🍗 Cơm gà 99</h1>
+
+    <div class="flex items-start gap-6">
+      <!-- Nhập số bàn -->
+      <div>
+        <label for="tableNumber" class="block text-sm font-semibold text-gray-700">Số bàn</label>
+        <input
+          type="number"
+          id="tableNumber"
+          class="border border-gray-300 rounded px-3 py-1 w-24"
+          placeholder="VD: 5"
+        />
+      </div>
+
+      <!-- Chọn hình thức -->
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Hình thức</label>
+        <div class="flex gap-4">
+          <label class="flex items-center text-sm">
+            <input type="radio" name="orderType" value="eat-in" class="mr-1" />
+            Tại chỗ
+          </label>
+          <label class="flex items-center text-sm">
+            <input type="radio" name="orderType" value="take-away" class="mr-1" />
+            Mang về
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung -->
+  <main class="flex flex-1 p-6 gap-8">
+    <!-- Menu -->
+    <div class="flex-1">
+      <div class="flex justify-around mb-4">
+        <button class="menu-btn bg-yellow-400 text-white px-6 py-3 rounded-lg font-semibold" data-category="comgaxoimo">Cơm gà xối mỡ</button>
+        <button class="menu-btn bg-gray-200 px-6 py-3 rounded-lg font-semibold" data-category="comchien">Cơm chiên</button>
+        <button class="menu-btn bg-gray-200 px-6 py-3 rounded-lg font-semibold" data-category="monthem">Món thêm</button>
+        <button class="menu-btn bg-gray-200 px-6 py-3 rounded-lg font-semibold" data-category="nuoc">Nước</button>
+      </div>
+
+      <div id="menuItems" class="grid grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- Giỏ hàng -->
+    <aside class="w-1/3 bg-white rounded-xl shadow p-4">
+      <h2 class="text-xl font-bold mb-3">🧾 Đơn hàng</h2>
+      <div id="cart" class="text-gray-700 space-y-2">
+        <p>Chưa có món nào</p>
+      </div>
+
+      <div class="mt-4 border-t pt-2">
+        <p id="total" class="font-bold text-lg text-right">Tổng cộng: 0 VND</p>
+      </div>
+
+      <div class="mt-4 flex justify-between">
+        <button class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded" onclick="clearCart()">Hủy</button>
+        <button class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded" onclick="sendOrder()">Gửi đơn</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // MENU DỮ LIỆU
+    const menuData = {
+      comgaxoimo: [
+        { name: "Cơm gà góc tư", price: 50000, img: "" },
+        { name: "Cơm gà đùi tỏi", price: 38000, img: "" },
+        { name: "Cơm gà má đùi", price: 38000, img: "" }
+      ],
+      comchien: [
+        { name: "Cơm chiên da gà ốp la", price: 30000, img: ""},
+        { name: "Cơm chiên xá xíu ", price: 38000, img: "" },
+        { name: "Cơm chiên dương châu", price: 38000, img: "" },
+        { name: "Cơm chiên da gà", price: 18000, img: ""}
+      ],
+      monthem: [
+        { name: "Canh rong biển", price: 10000, img: "" },
+        { name: "Trứng ốp la", price: 7000, img: "" },
+        { name: "Cơm thêm", price: 5000, img: ""},
+        { name: "Da gà thêm", price: 10000, img: ""},
+        { name: "Đùi tỏi thêm", price: 30000, img: ""},
+        { name: "Má đùi thêm", price: 30000, img: ""},
+        { name: "Góc tư thêm", price: 42000, img: ""},
+        { name: "Xá xíu thêm", price: 30000, img: ""}
+      ],
+      nuoc: [
+        { name: "Pepsi", price: 12000, img: "" },
+        { name: "OLong Tea", price: 15000, img: "" },
+        { name: "Sting", price: 15000, img: ""},
+        { name: "Cà phê đen", price: 12000, img: ""},
+        { name: "Cà phê sữa", price: 15000, img: ""}
+      ]
+    };
+    
+    let cart = [];
+    let currentCategory = "comgaxoimo";
+
+    function renderMenu(category) {
+      const menuDiv = document.getElementById("menuItems");
+      menuDiv.innerHTML = "";
+      menuData[category].forEach((item, i) => {
+        const div = document.createElement("div");
+        div.className = "bg-white p-4 rounded-lg shadow flex flex-col items-center";
+        div.innerHTML = `
+          <h3 class="font-semibold">${item.name}</h3>
+          <p class="text-gray-600">${item.price.toLocaleString()} VND</p>
+          <input type="number" id="qty-${i}" value="1" min="1" class="border rounded w-16 text-center mt-2 mb-2">
+          <textarea id="note-${i}" placeholder="Ghi chú (tùy chọn)" class="border rounded w-full text-sm p-1 mb-2"></textarea>
+          <button class="bg-green-500 text-white px-3 py-1 rounded" onclick="addToCart('${item.name}', ${item.price}, ${i})">Thêm</button>
+        `;
+        menuDiv.appendChild(div);
+      });
+    }
+
+    renderMenu(currentCategory);
+
+    document.querySelectorAll(".menu-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".menu-btn").forEach(b => {
+          b.classList.remove("bg-yellow-400", "text-white");
+          b.classList.add("bg-gray-200", "text-black");
+        });
+        btn.classList.add("bg-yellow-400", "text-white");
+        currentCategory = btn.dataset.category;
+        renderMenu(currentCategory);
+      });
+    });
+
+    function getOrderType() {
+      const selected = document.querySelector('input[name="orderType"]:checked');
+      return selected ? selected.value : null;
+    }
+
+    function addToCart(name, price, index) {
+      const table = document.getElementById("tableNumber").value;
+      const type = getOrderType();
+      if (!table) return alert("⚠️ Vui lòng nhập số bàn!");
+      if (!type) return alert("⚠️ Vui lòng chọn hình thức!");
+
+      const qty = parseInt(document.getElementById(`qty-${index}`).value) || 1;
+      const note = document.getElementById(`note-${index}`).value.trim();
+      cart.push({ name, price, qty, note, table, type });
+      updateCart();
+    }
+
+    function updateCart() {
+      const cartDiv = document.getElementById("cart");
+      if (!cart.length) {
+        cartDiv.innerHTML = "<p>Chưa có món nào</p>";
+        document.getElementById("total").innerText = "Tổng cộng: 0 VND";
+        return;
+      }
+
+      cartDiv.innerHTML = "";
+      let total = 0;
+      cart.forEach((c, i) => {
+        total += c.price * c.qty;
+        cartDiv.innerHTML += `
+          <div class="border-b py-1">
+            <p>${c.name} x${c.qty} — ${(c.price * c.qty).toLocaleString()} VND</p>
+            ${c.note ? `<p class="text-xs italic text-gray-500">Ghi chú: ${c.note}</p>` : ""}
+          </div>
+        `;
+      });
+      document.getElementById("total").innerText = `Tổng cộng: ${total.toLocaleString()} VND`;
+    }
+
+    function clearCart() {
+      if (confirm("🗑️ Xóa toàn bộ đơn hàng?")) {
+        cart = [];
+        updateCart();
+      }
+    }
+
+    async function sendOrder() {
+  if (!cart.length) return alert("⚠️ Giỏ hàng trống!");
+  const table = document.getElementById("tableNumber").value;
+  const type = getOrderType();
+  if (!table || !type) return alert("⚠️ Vui lòng nhập số bàn và chọn hình thức!");
+
+  const mon = cart.map(c => `${c.name} x${c.qty}${c.note ? " (" + c.note + ")" : ""}`).join(", ");
+  const tongtien = cart.reduce((s, c) => s + c.price * c.qty, 0);
+
+  const order = {
+    thoigian: new Date().toLocaleString("vi-VN"),
+    ban: table,
+    hinhthuc: type === "eat-in" ? "Tại chỗ" : "Mang về",
+    mon: mon,
+    tongtien: tongtien
+  };
+
+  // ⚠️ THAY bằng link Apps Script bạn deploy
+  const link = "https://script.google.com/macros/s/AKfycbyBnuh5QXSD-7Yd7IVhKgtnqSv7DZo0HZqf5oilmdUPLmx_9FgtBe_m1LIJN1pWxMbm/exec";
+
+  try {
+    // -- Cách A: gửi JSON (thường OK nếu Apps Script đã cho phép truy cập)
+    const resp = await fetch(link, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(order)
+    });
+    const text = await resp.text();
+    console.log("Response status:", resp.status, "body:", text);
+
+    if (!resp.ok) throw new Error("Server trả về mã " + resp.status + " — " + text);
+
+    alert("✅ Đã gửi đơn lên Google Sheet!");
+    cart = []; updateCart();
+    document.getElementById("tableNumber").value = "";
+    // bỏ chọn radio
+    document.querySelectorAll('input[name="orderType"]').forEach(r=>r.checked=false);
+
+  } catch (err) {
+    // Nếu JSON preflight/CORS gây lỗi, thử gửi dưới dạng form-encoded (fallback)
+    console.warn("Send JSON failed, thử fallback form-encoded:", err);
+
+    try {
+      const params = new URLSearchParams();
+      for (const k in order) params.append(k, order[k]);
+      const resp2 = await fetch(link, { method: "POST", body: params });
+      const text2 = await resp2.text();
+      console.log("Fallback status:", resp2.status, "body:", text2);
+
+      if (!resp2.ok) throw new Error("Fallback trả về mã " + resp2.status + " — " + text2);
+
+      alert("✅ Đã gửi đơn lên Google Sheet (fallback)!");
+      cart = []; updateCart();
+      document.getElementById("tableNumber").value = "";
+      document.querySelectorAll('input[name="orderType"]').forEach(r=>r.checked=false);
+
+    } catch (err2) {
+      console.error("Gửi đơn thất bại hoàn toàn:", err2);
+      alert("❌ Gửi đơn thất bại. Xem Console (F12) để biết chi tiết.\n" + err2);
+    }
+  }
+}
+  </script>
+</body>
+</html>
